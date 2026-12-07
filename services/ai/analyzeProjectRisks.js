@@ -172,9 +172,10 @@ export const analyzeProjectRisks = async (group) => {
     let scheduleStatusSummary = '';
 
     if (projectProb) {
-        // If there are overdue tasks, overall probability reflects that some milestones failed
+        const alpha = 0.10;
+        const penalty = overdueTasks.length * (alpha * 100);
         calculatedProbability = overdueTasks.length > 0
-            ? Math.min(Math.round(projectProb.probability), Math.max(0, 100 - (overdueTasks.length * 35)))
+            ? Math.max(0, Math.round(projectProb.probability - penalty))
             : Math.round(projectProb.probability);
 
         const dlFormatted = projectProb.deadlineDate.toLocaleDateString('uk-UA');
