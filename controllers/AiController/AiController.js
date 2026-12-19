@@ -4,7 +4,7 @@ import { analyzeProjectRisks } from '../../services/ai/analyzeProjectRisks.js';
 import { decomposeTask } from '../../services/ai/decomposeTask.js';
 
 export const generateGroupTasks = async (req, res) => {
-    const { description } = req.body;
+    const { description, language = 'uk' } = req.body;
     if (typeof description !== 'string' || description.trim().length < 10) {
         return res.status(400).json({
             message: 'Project description must contain at least 10 characters',
@@ -21,7 +21,7 @@ export const generateGroupTasks = async (req, res) => {
             return res.status(404).json({ message: 'Group not found or you do not have access' });
         }
 
-        const tasks = await generateTasks(description.trim());
+        const tasks = await generateTasks(description.trim(), language);
         return res.json({ tasks });
     } catch (error) {
         console.error(error);
@@ -34,6 +34,7 @@ export const generateGroupTasks = async (req, res) => {
 };
 
 export const analyzeGroupRisks = async (req, res) => {
+    const { language = 'uk' } = req.body || {};
     try {
         const group = await GroupModel.findOne({
             _id: req.params.groupId,
@@ -44,7 +45,7 @@ export const analyzeGroupRisks = async (req, res) => {
             return res.status(404).json({ message: 'Group not found or you do not have access' });
         }
 
-        const analysis = await analyzeProjectRisks(group);
+        const analysis = await analyzeProjectRisks(group, language);
         return res.json({ analysis });
     } catch (error) {
         console.error(error);
@@ -57,7 +58,7 @@ export const analyzeGroupRisks = async (req, res) => {
 };
 
 export const decomposeGroupTask = async (req, res) => {
-    const { prompt } = req.body;
+    const { prompt, language = 'uk' } = req.body;
     const { groupId, taskId } = req.params;
 
     try {
@@ -81,6 +82,7 @@ export const decomposeGroupTask = async (req, res) => {
             taskDuration: task.duration,
             additionalPrompt: prompt,
             projectTitle: group.title,
+            language,
         });
 
         return res.json({

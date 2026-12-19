@@ -60,7 +60,7 @@ const normalizeSubtasks = (subtasks) => subtasks
         };
     });
 
-export const decomposeTask = async ({ taskTitle, taskDescription, taskDuration, additionalPrompt, projectTitle }) => {
+export const decomposeTask = async ({ taskTitle, taskDescription, taskDuration, additionalPrompt, projectTitle, language = 'uk' }) => {
     if (!taskTitle || typeof taskTitle !== 'string' || !taskTitle.trim()) {
         const error = new Error('Task title is required for decomposition');
         error.statusCode = 400;
@@ -74,11 +74,12 @@ export const decomposeTask = async ({ taskTitle, taskDescription, taskDuration, 
         throw error;
     }
 
+    const defaultLanguageName = language === 'en' ? 'English' : 'Ukrainian';
     const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
     const promptParts = [
         'You are an expert Project Management AI Assistant specializing in Work Breakdown Structure (WBS) and PERT estimation.',
         'Decompose the given task into 3 to 6 smaller, concrete, actionable subtasks forming a logical workflow (directed acyclic graph).',
-        'Language: Use the same language as the task title (Ukrainian by default).',
+        `Language: Use ${defaultLanguageName} (unless the task title clearly indicates a different language).`,
         `Parent task title: "${taskTitle.trim()}"`,
     ];
 

@@ -60,7 +60,7 @@ const normalizeTasks = (tasks) => tasks
         };
     });
 
-export const generateTasks = async (description) => {
+export const generateTasks = async (description, language = 'uk') => {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
         const error = new Error('GEMINI_API_KEY is not configured');
@@ -68,6 +68,7 @@ export const generateTasks = async (description) => {
         throw error;
     }
 
+    const defaultLanguageName = language === 'en' ? 'English' : 'Ukrainian';
     const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
     const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
@@ -82,7 +83,7 @@ export const generateTasks = async (description) => {
                             'Preserve the user\'s domain and intent. Do not assume that the request is about software, business, databases, suppliers, or market analysis unless the user explicitly says so.',
                             'For a short shopping or household request, create only the directly relevant shopping or household actions.',
                             'Do not invent unrelated context, stakeholders, systems, suppliers, research, or implementation steps.',
-                            'Use the same language as the user request.',
+                            `Use the same language as the user request (or ${defaultLanguageName} if ambiguous).`,
                             'Return only a JSON array with 1 to 10 items. Order tasks in chronological / logical execution sequence.',
                             'Each item must contain:',
                             '  - title: concise action title.',

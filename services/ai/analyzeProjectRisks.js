@@ -31,12 +31,13 @@ const responseSchema = {
     required: ['riskLevel', 'summary', 'criticalRisks', 'recommendations'],
 };
 
-const normalizeAnalysis = (data, calculatedProbability) => {
+const normalizeAnalysis = (data, calculatedProbability, language = 'uk') => {
+    const isEn = language === 'en';
     const validLevels = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
     const riskLevel = validLevels.includes(data.riskLevel) ? data.riskLevel : 'MEDIUM';
     const summary = typeof data.summary === 'string' && data.summary.trim()
         ? data.summary.trim()
-        : 'Аналіз ризиків проєкту завершено.';
+        : (isEn ? 'Project risk analysis completed.' : 'Аналіз ризиків проєкту завершено.');
 
     const criticalRisks = Array.isArray(data.criticalRisks)
         ? data.criticalRisks.filter((r) => typeof r === 'string' && r.trim()).map((r) => r.trim())
@@ -52,22 +53,31 @@ const normalizeAnalysis = (data, calculatedProbability) => {
         completionProbability: calculatedProbability !== null && calculatedProbability !== undefined
             ? Math.min(100, Math.max(0, Math.round(Number(calculatedProbability))))
             : null,
-        criticalRisks: criticalRisks.length > 0 ? criticalRisks : ['Критичних ризиків на даний момент не виявлено.'],
-        recommendations: recommendations.length > 0 ? recommendations : ['Продовжуйте виконання проєкту за запланованим графіком.'],
+        criticalRisks: criticalRisks.length > 0
+            ? criticalRisks
+            : [isEn ? 'No critical risks detected at this time.' : 'Критичних ризиків на даний момент не виявлено.'],
+        recommendations: recommendations.length > 0
+            ? recommendations
+            : [isEn ? 'Continue executing the project according to the planned schedule.' : 'Продовжуйте виконання проєкту за запланованим графіком.'],
     };
 };
 
-export const analyzeProjectRisks = async (group) => {
+export const analyzeProjectRisks = async (group, language = 'uk') => {
+    const isEn = language === 'en';
     const tasks = Array.isArray(group.tasks) ? group.tasks : [];
     const members = Array.isArray(group.members) ? group.members : [];
 
     if (tasks.length === 0) {
         return {
             riskLevel: 'LOW',
-            summary: 'У проєкті ще немає створених задач. Створіть задачі вручну або згенеруйте план за допомогою ШІ.',
+            summary: isEn
+                ? 'No tasks have been created in this project yet. Add tasks manually or generate a plan using AI.'
+                : 'У проєкті ще немає створених задач. Створіть задачі вручну або згенеруйте план за допомогою ШІ.',
             completionProbability: null,
-            criticalRisks: ['Відсутні задачі для оцінки ризиків.'],
-            recommendations: ['Створіть задачі для проєкту, призначте виконавців та вкажіть дедлайни.'],
+            criticalRisks: [isEn ? 'No tasks available for risk assessment.' : 'Відсутні задачі для оцінки ризиків.'],
+            recommendations: [isEn
+                ? 'Create project tasks, assign team members, and set deadlines.'
+                : 'Створіть задачі для проєкту, призначте виконавців та вкажіть дедлайни.'],
         };
     }
 
@@ -216,11 +226,13 @@ export const analyzeProjectRisks = async (group) => {
                             `Project Schedule Forecast: ${scheduleStatusSummary}`,
                             '',
                             'CRITICAL REQUIREMENTS FOR LANGUAGE AND STYLE (STRICT):',
-                            '1. Output language: Ukrainian.',
-                            '2. STRICTLY PROHIBITED JARGON: NEVER use technical mathematical abbreviations or jargon such as "T_E", "Z-оцінка", "Z-індекс", "PERT", "дисперсія", "нормальний розподіл".',
-                            `3. ALWAYS use friendly project management phrasing: refer to the project schedule forecast as "Прогноз завершення: ${expectedDaysFormatted} дн. (±${stdDevDaysFormatted} дн.)" or "Очікуваний час виконання: ${expectedDaysFormatted} днів". This matches what the user sees on the Gantt chart.`,
+                            `1. Output language: ${isEn ? 'English' : 'Ukrainian'}.`,
+                            '2. STRICTLY PROHIBITED JARGON: NEVER use technical mathematical abbreviations or jargon such as "T_E", "Z-оцінка", "Z-індекс", "Z-score", "PERT", "дисперсія", "variance", "нормальний розподіл", "normal distribution".',
+                            isEn
+                                ? `3. ALWAYS use friendly project management phrasing: refer to the project schedule forecast as "Completion forecast: ${expectedDaysFormatted} d. (±${stdDevDaysFormatted} d.)" or "Expected completion time: ${expectedDaysFormatted} days". This matches what the user sees on the Gantt chart.`
+                                : `3. ALWAYS use friendly project management phrasing: refer to the project schedule forecast as "Прогноз завершення: ${expectedDaysFormatted} дн. (±${stdDevDaysFormatted} дн.)" or "Очікуваний час виконання: ${expectedDaysFormatted} днів". This matches what the user sees on the Gantt chart.`,
                             '4. Accurately reflect the true situation:',
-                            `   - Mention the overall project forecast (${expectedDaysFormatted} дн. ± ${stdDevDaysFormatted} дн.).`,
+                            `   - Mention the overall project forecast (${expectedDaysFormatted} ${isEn ? 'd.' : 'дн.'} ± ${stdDevDaysFormatted} ${isEn ? 'd.' : 'дн.'}).`,
                             overdueTasks.length > 0
                                 ? `   - Highlight that ${overdueTasks.length} task(s) are already OVERDUE (${overdueTasks.map((t) => `'${t.title}'`).join(', ')}). This is an active risk requiring deadline rescheduling.`
                                 : '   - No tasks are currently overdue.',
@@ -232,7 +244,7 @@ export const analyzeProjectRisks = async (group) => {
                                 : '',
                             'Rules for response fields:',
                             '1. riskLevel: ONE OF "LOW", "MEDIUM", "HIGH", "CRITICAL". (With overdue or unassigned urgent tasks, choose "HIGH" or "CRITICAL").',
-                            '2. summary: 2-3 clear, natural sentences in Ukrainian summarizing project status, schedule feasibility, and key blockers. NO FORMULAS.',
+                            `2. summary: 2-3 clear, natural sentences in ${isEn ? 'English' : 'Ukrainian'} summarizing project status, schedule feasibility, and key blockers. NO FORMULAS.`,
                             '3. criticalRisks: 2-5 concise bullet points naming specific tasks, overdue deadlines, tight timeframes, and unassigned work.',
                             '4. recommendations: 2-5 clear, practical steps for the project manager (e.g. reschedule overdue deadlines, assign members, break down blockers).',
                             `Project Data:\n${JSON.stringify(projectContext, null, 2)}`,
@@ -278,5 +290,5 @@ export const analyzeProjectRisks = async (group) => {
         throw error;
     }
 
-    return normalizeAnalysis(parsedAnalysis, calculatedProbability);
+    return normalizeAnalysis(parsedAnalysis, calculatedProbability, language);
 };
